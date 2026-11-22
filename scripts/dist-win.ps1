@@ -19,6 +19,17 @@ New-Item -ItemType Directory -Force $dest | Out-Null
 robocopy $rel $dest /E /NFL /NDL /NJH /NJS /NP /XF *.log *.pdb *.ilk *.exp *.lib config.yaml window.ini | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "robocopy falló ($LASTEXITCODE)" }
 
+# 1b) Sin ventana de consola en la versión distribuida. El .exe de desarrollo es de consola (los logs y las pruebas salen por la terminal);
+#     aquí se cambia el subsistema del PE a «Windows GUI» (campo Subsystem del encabezado opcional: 3 = consola, 2 = GUI). El punto de entrada
+#     es el mismo (mainCRTStartup), así que no hace falta recompilar. Los logs siguen yendo a cinemalove-spike.log.
+$exeDist = Join-Path $dest 'cinemalove.exe'
+$bytes = [System.IO.File]::ReadAllBytes($exeDist)
+$pe = [BitConverter]::ToInt32($bytes, 0x3C)
+if ($bytes[$pe] -ne 0x50 -or $bytes[$pe + 1] -ne 0x45) { throw 'cinemalove.exe no es un PE válido.' }
+$subsys = $pe + 0x5C
+if ($bytes[$subsys] -eq 3) { $bytes[$subsys] = 2; [System.IO.File]::WriteAllBytes($exeDist, $bytes) }
+elseif ($bytes[$subsys] -ne 2) { throw "Subsistema inesperado en cinemalove.exe: $($bytes[$subsys])" }
+
 # 2) Tipografías opcionales (third_party/fonts/*.ttf|otf, OFL)
 $fonts = Get-ChildItem (Join-Path (Join-Path $root 'third_party') 'fonts') -Include *.ttf,*.otf -Recurse -ErrorAction SilentlyContinue
 if ($fonts) { $fd = Join-Path $dest 'fonts'; New-Item -ItemType Directory -Force $fd | Out-Null; $fonts | Copy-Item -Destination $fd }
