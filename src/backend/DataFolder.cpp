@@ -70,7 +70,7 @@ QString DataFolder::readConfigured() const
     while (!in.atEnd()) {
         const QString line = in.readLine().trimmed();
         if (!line.startsWith(QLatin1String("database_directory:"))) continue;
-        QString v = line.mid(18).trimmed();
+        QString v = line.mid(line.indexOf(QLatin1Char(':')) + 1).trimmed();   // tras «database_directory:» (19 caracteres, con los dos puntos)
         if (v.size() >= 2 && ((v.startsWith(QLatin1Char('"')) && v.endsWith(QLatin1Char('"'))) || (v.startsWith(QLatin1Char('\'')) && v.endsWith(QLatin1Char('\'')))))
             v = v.mid(1, v.size() - 2);
         v.replace(QStringLiteral("\\\\"), QStringLiteral("\\")); // escape de JSON/YAML entre comillas dobles

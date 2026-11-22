@@ -231,8 +231,19 @@ void Store::close()
 
 QSqlDatabase Store::db()
 {
+    // Sin carpeta de datos no hay base que abrir: no se crea ninguna conexión. (Antes se registraba una apuntando a «/cinemalove.sqlite»;
+    // al abrir la colección en el mismo hilo del grupo se reutilizaba esa conexión vieja y fallaba con «unable to open database file».)
+    if (g_folder.isEmpty()) return QSqlDatabase();
     const QString cn = connName();
-    if (QSqlDatabase::contains(cn)) return QSqlDatabase::database(cn);
+    if (QSqlDatabase::contains(cn)) {
+        {
+            QSqlDatabase ex = QSqlDatabase::database(cn, false);
+            // Se reutiliza solo si sigue abierta y apunta al archivo actual (la carpeta pudo cambiar entre aperturas).
+            if (ex.isOpen() && ex.databaseName() == dbFile()) return ex;
+            ex.close();
+        }
+        QSqlDatabase::removeDatabase(cn);
+    }
     QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), cn);
     db.setDatabaseName(dbFile());
     db.setConnectOptions(g_readOnly ? QStringLiteral("QSQLITE_OPEN_READONLY;QSQLITE_BUSY_TIMEOUT=5000") : QStringLiteral("QSQLITE_BUSY_TIMEOUT=5000"));
