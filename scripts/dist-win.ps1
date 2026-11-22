@@ -1,7 +1,8 @@
-# Empaqueta una distribución portable para Windows: dist\CinemaLove-win\ y dist\CinemaLove-win-<versión>.zip
+# Empaqueta la distribución para Windows: dist\CinemaLove-win\ (portable), dist\CinemaLove-win-<versión>.zip y el instalador
+# dist\CinemaLove-Setup-<versión>.exe (Inno Setup 6, scripts\CinemaLove.iss; si no está instalado se omite con un aviso).
 # Autocontenida: Qt, libmpv y el backend integrado (C++). No descarga nada. Requiere haber compilado antes
 # (scripts\dev.ps1 o cmake --build --preset win-release).
-param([switch]$NoZip)
+param([switch]$NoZip, [switch]$NoInstaller)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $rel = Join-Path $root 'build\win\Release'
@@ -52,6 +53,22 @@ if (-not $NoZip) {
     if (Test-Path $zip) { Remove-Item $zip -Force }
     Compress-Archive -Path $dest -DestinationPath $zip -CompressionLevel Optimal
     Write-Host ("ZIP: {0} ({1} MB)" -f $zip, [math]::Round((Get-Item $zip).Length / 1MB))
+}
+
+if (-not $NoInstaller) {
+    $iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+    if (-not $iscc) {
+        $iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") |
+                Where-Object { Test-Path $_ } | Select-Object -First 1
+    }
+    if (-not $iscc) {
+        Write-Warning 'Inno Setup 6 no está instalado: no se genera el instalador (winget install JRSoftware.InnoSetup).'
+    } else {
+        & $iscc /Qp "/DAppVersion=$version" "/DSourceDir=$dest" "/DOutDir=$out" (Join-Path $PSScriptRoot 'CinemaLove.iss')
+        if ($LASTEXITCODE) { throw "Inno Setup falló ($LASTEXITCODE)" }
+        $setup = Join-Path $out "CinemaLove-Setup-$version.exe"
+        Write-Host ("Instalador: {0} ({1} MB)" -f $setup, [math]::Round((Get-Item $setup).Length / 1MB))
+    }
 }
 
 exit 0   # robocopy devuelve 1 cuando copia archivos; no es un error

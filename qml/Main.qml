@@ -121,7 +121,9 @@ Window {
 
     // Backend integrado: lo crea y lo inicia main.cpp (`backend` es una propiedad de contexto); aquí solo se consume.
     ApiClient { id: api; baseUrl: backend.baseUrl; token: backend.token }
-    readonly property string backendNote: spikeArgs.dataDir ? ""
+    // Solo si no hay carpeta de datos ni servicio arrancado: `spikeArgs.dataDir` se fija al abrir la app, y en la primera ejecución
+    // (asistente de bienvenida) está vacío aunque el asistente ya haya aplicado la carpeta y arrancado el servicio (`backend.restart`).
+    readonly property string backendNote: (spikeArgs.dataDir || backend.state !== "detenido") ? ""
         : "La administración necesita una carpeta de datos con un archivo cinemalove.sqlite."
 
     // --- Progreso (specs/05 §4): se guarda solo al pausar, hacer seek, cambiar de pista, cerrar y al superar el 95 % ---
