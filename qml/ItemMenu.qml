@@ -11,6 +11,10 @@ Popup {
     parent: Overlay.overlay
     padding: 6
     width: 280
+    // Modal sin oscurecer: el menú absorbe todos los clics. Sin esto, el clic en una opción (o fuera del menú) también llegaba a la tarjeta
+    // que queda debajo y la «activaba» (p. ej. «Marcar como vista» en Inicio abría la película).
+    modal: true
+    dim: false
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
     background: Rectangle { radius: Tokens.radius; color: Tokens.surfaceRaised; border.color: Tokens.borderStrong }
 
