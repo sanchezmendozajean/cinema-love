@@ -17,6 +17,7 @@
 #include "ProgressWriter.h"
 #include "ClImageProvider.h"
 #include "Thumbnailer.h"
+#include "WinFrame.h"
 #include <QFileInfo>
 #include <QNetworkAccessManager>
 #include <QNetworkDiskCache>
@@ -208,6 +209,8 @@ int main(int argc, char *argv[])
     // El backend integrado se inicia desde el arranque: las imágenes y la administración dependen de él.
     engine.rootContext()->setContextProperty(QStringLiteral("backend"), &backend);
     engine.rootContext()->setContextProperty(QStringLiteral("dataFolder"), &dataFolder);
+    WindowTools windowTools;
+    engine.rootContext()->setContextProperty(QStringLiteral("windowTools"), &windowTools);
     TestInput testInput;
     engine.rootContext()->setContextProperty(QStringLiteral("testInput"), &testInput);
     AppSettings prefs;
@@ -276,6 +279,7 @@ int main(int argc, char *argv[])
     // Ventana: posición/tamaño persistentes (se descarta si quedaría fuera de toda pantalla) y «traer al frente» desde otra instancia.
     if (auto *win = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0))) {
         const bool testing = testMode;
+        installNativeFrame(win);   // ajuste a los bordes de Windows (arrastrar arriba = maximizar, etc.)
         QSettings st(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) + QStringLiteral("/window.ini"), QSettings::IniFormat);
         static QRect lastNormal;
         static bool wasMaximized = false;
@@ -293,7 +297,7 @@ int main(int argc, char *argv[])
             wasMaximized = st.value(QStringLiteral("maximized")).toBool();
             if (r.isValid() && r.width() >= win->minimumWidth() && r.height() >= win->minimumHeight() && sc && !coversScreen)
                 win->setGeometry(r);
-            if (wasMaximized) win->showMaximized();
+            if (wasMaximized) windowTools.maximize(win);   // nativa: así «Restaurar» devuelve a la geometría guardada arriba
         }
         lastNormal = win->visibility() == QWindow::Windowed ? win->geometry() : QRect();
         if (!lastNormal.isValid()) {   // arrancó maximizada: al restaurar, un tamaño razonable en vez de la pantalla entera

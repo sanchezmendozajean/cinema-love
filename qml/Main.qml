@@ -27,6 +27,8 @@ Window {
     // Último estado no-pantalla-completa (ventana flotante o maximizada): a él se vuelve al salir de pantalla completa.
     property int lastWindowedVisibility: Window.Windowed
     onVisibilityChanged: if (visibility === Window.Windowed || visibility === Window.Maximized) lastWindowedVisibility = visibility
+    // Maximizar/restaurar con la orden nativa del sistema (ver WindowTools en src/WinFrame.h).
+    function toggleMaximize() { if (visibility === Window.Maximized) windowTools.restore(root); else windowTools.maximize(root) }
     function exitFullscreen() { if (visibility === Window.FullScreen) visibility = lastWindowedVisibility }
     function toggleFullscreen() { if (visibility === Window.FullScreen) exitFullscreen(); else visibility = Window.FullScreen }
     function playNext() {
@@ -670,7 +672,7 @@ Window {
             Text { visible: root.playing || root.navWidth === 0; height: root.playing ? 40 : 26; verticalAlignment: Text.AlignVCenter; text: root.playing ? root.movieTitle : "CinemaLove"; color: "#dddddd"; font.pixelSize: 13; font.bold: true }
         }
         DragHandler { target: null; enabled: !root.fullscreen; onActiveChanged: if (active) root.startSystemMove() }
-        TapHandler { acceptedButtons: Qt.LeftButton; enabled: !root.fullscreen; onDoubleTapped: root.visibility = root.visibility === Window.Maximized ? Window.Windowed : Window.Maximized }
+        TapHandler { acceptedButtons: Qt.LeftButton; enabled: !root.fullscreen; onDoubleTapped: root.toggleMaximize() }
         Row {
             visible: !root.fullscreen
             height: 36   // los botones de ventana no crecen con la barra del reproductor
@@ -685,7 +687,7 @@ Window {
                         id: ma; anchors.fill: parent; hoverEnabled: true
                         onClicked: {
                             if (modelData.a === "min") root.showMinimized()
-                            else if (modelData.a === "max") root.visibility = root.visibility === Window.Maximized ? Window.Windowed : Window.Maximized
+                            else if (modelData.a === "max") root.toggleMaximize()
                             else root.close()
                         }
                     }

@@ -113,6 +113,8 @@ qt_add_qml_module(cinemalove
         src/server/ApiServer.cpp
         src/TestInput.h
         src/TestInput.cpp
+        src/WinFrame.h
+        src/WinFrame.cpp
         src/backend/DataFolder.h
         src/backend/DataFolder.cpp
         src/backend/ApiClient.h
