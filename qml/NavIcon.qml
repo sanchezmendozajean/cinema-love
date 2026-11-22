@@ -123,6 +123,10 @@ Canvas {
             c.beginPath(); c.arc(11, 11.5, 7, -Math.PI * 0.4, Math.PI * 1.5); c.stroke()
             c.beginPath(); c.moveTo(11, 1.8); c.lineTo(14.5, 4.6); c.lineTo(11, 7.4); c.stroke()
             break
+        case "search":
+            c.beginPath(); c.arc(9.5, 9.5, 5.5, 0, Math.PI * 2); c.stroke()
+            c.beginPath(); c.moveTo(13.6, 13.6); c.lineTo(18.5, 18.5); c.stroke()
+            break
         case "blank":
             break
         }

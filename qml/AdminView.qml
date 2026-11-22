@@ -134,12 +134,20 @@ Rectangle {
                         spacing: 8
                         AdminButton { text: "Escanear"; enabled: modelData.disponible
                             onClicked: view.startJob("/bibliotecas/" + modelData.id + "/escanear", null, "Escaneo de «" + modelData.nombre + "» iniciado.") }
-                        AdminButton { text: "Metadata ▾"; onClicked: metaMenu.popup() 
-                            Menu {
+                        AdminButton {
+                            id: metaBtn
+                            text: "Metadata ▾"
+                            // Mismo menú que el resto de la app (ItemMenu), alineado al borde derecho del botón.
+                            onClicked: { const p = metaBtn.mapToItem(Overlay.overlay, 0, metaBtn.height + 6); metaMenu.showAt(p.x + metaBtn.width - metaMenu.width, p.y) }
+                            ItemMenu {
                                 id: metaMenu
-                                MenuItem { text: "Buscar solo lo que falta"; onTriggered: view.startJob("/bibliotecas/" + modelData.id + "/metadata", { modo: "faltantes" }, "Búsqueda de metadata iniciada.") }
-                                MenuItem { text: "Volver a buscar todo"; onTriggered: view.startJob("/bibliotecas/" + modelData.id + "/metadata", { modo: "todo" }, "Búsqueda de metadata iniciada.") }
-                            } }
+                                width: 250
+                                entries: [
+                                    { label: "Buscar solo lo que falta", icon: "search", run: () => view.startJob("/bibliotecas/" + modelData.id + "/metadata", { modo: "faltantes" }, "Búsqueda de metadata iniciada.") },
+                                    { label: "Volver a buscar todo", icon: "replay", run: () => view.startJob("/bibliotecas/" + modelData.id + "/metadata", { modo: "todo" }, "Búsqueda de metadata iniciada.") }
+                                ]
+                            }
+                        }
                         AdminButton { text: "Eliminar…"; danger: true; onClicked: { delLib.target = modelData; delLib.open() } }
                     }
                 }
