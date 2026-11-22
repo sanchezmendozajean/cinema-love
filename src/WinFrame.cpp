@@ -13,14 +13,38 @@ namespace {
 class FrameFilter : public QAbstractNativeEventFilter
 {
 public:
-    explicit FrameFilter(HWND hwnd) : m_hwnd(hwnd) {}
+    FrameFilter(HWND hwnd, QWindow *window) : m_hwnd(hwnd), m_window(window) {}
 
     bool nativeEventFilter(const QByteArray &eventType, void *message, qintptr *result) override
     {
         if (eventType != "windows_generic_MSG")
             return false;
         MSG *msg = static_cast<MSG *>(message);
-        if (msg->hwnd != m_hwnd || msg->message != WM_NCCALCSIZE || !msg->wParam)
+        if (msg->hwnd != m_hwnd)
+            return false;
+        if (msg->message == WM_GETMINMAXINFO) {
+            // Tamaño al maximizar: exactamente el área de trabajo del monitor. Sin esto Windows (con los márgenes que supone Qt para
+            // el estilo con marco) hacía la ventana más grande que el área de trabajo y su parte sobrante tapaba la barra de tareas.
+            auto *mmi = reinterpret_cast<MINMAXINFO *>(msg->lParam);
+            MONITORINFO mi{sizeof(mi)};
+            if (GetMonitorInfo(MonitorFromWindow(m_hwnd, MONITOR_DEFAULTTONEAREST), &mi)) {
+                mmi->ptMaxPosition.x = mi.rcWork.left - mi.rcMonitor.left;
+                mmi->ptMaxPosition.y = mi.rcWork.top - mi.rcMonitor.top;
+                mmi->ptMaxSize.x = mi.rcWork.right - mi.rcWork.left;
+                mmi->ptMaxSize.y = mi.rcWork.bottom - mi.rcWork.top;
+                mmi->ptMaxTrackSize.x = GetSystemMetrics(SM_CXVIRTUALSCREEN);
+                mmi->ptMaxTrackSize.y = GetSystemMetrics(SM_CYVIRTUALSCREEN);
+            }
+            // Tamaño mínimo (el de la ventana QML): sin área no cliente, el tamaño de ventana es el del contenido.
+            const qreal dpr = m_window ? m_window->devicePixelRatio() : 1.0;
+            if (m_window) {
+                mmi->ptMinTrackSize.x = qRound(m_window->minimumWidth() * dpr);
+                mmi->ptMinTrackSize.y = qRound(m_window->minimumHeight() * dpr);
+            }
+            *result = 0;
+            return true;
+        }
+        if (msg->message != WM_NCCALCSIZE || !msg->wParam)
             return false;
         // Sin área no cliente: el contenido ocupa toda la ventana (la barra de título la dibuja QML).
         auto *p = reinterpret_cast<NCCALCSIZE_PARAMS *>(msg->lParam);
@@ -44,6 +68,7 @@ public:
 
 private:
     HWND m_hwnd;
+    QWindow *m_window;
 };
 
 } // namespace
@@ -58,7 +83,7 @@ void installNativeFrame(QWindow *window)
     static FrameFilter *filter = nullptr;
     if (filter)
         return;   // una sola ventana principal
-    filter = new FrameFilter(hwnd);
+    filter = new FrameFilter(hwnd, window);
     QGuiApplication::instance()->installNativeEventFilter(filter);
     LONG_PTR style = GetWindowLongPtr(hwnd, GWL_STYLE);
     style |= WS_THICKFRAME | WS_MAXIMIZEBOX | WS_MINIMIZEBOX | WS_SYSMENU;
