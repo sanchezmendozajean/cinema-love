@@ -40,6 +40,17 @@ Rectangle {
     function reload() { loadList(); loadItems() }
     function open(c) { current = c; items = []; itemsPage = 0; loadItems() }
     function back() { current = null; items = []; loadList() }
+    property var editTarget: null            // colección que se está editando (desde la lista o el detalle)
+    function editCollection(c) { editTarget = c; renameCol.open() }
+    function openCollectionMenu(c, x, y) {
+        colMenu.heading = c.nombre
+        colMenu.entries = [
+            { label: "Editar…", run: () => view.editCollection(c) },
+            { label: "Eliminar…", icon: "close", danger: true, run: () => { view.editTarget = c; delCol.open() } }
+        ]
+        colMenu.showAt(x, y)
+    }
+    ItemMenu { id: colMenu }
 
     onBackendReadyChanged: if (backendReady) loadList()
     onVisibleChanged: if (visible && backendReady) reload()
@@ -63,8 +74,8 @@ Rectangle {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 spacing: 10
                 AdminButton { visible: !view.current; text: "＋  Nueva colección"; primary: true; onClicked: newCol.open() }
-                AdminButton { visible: !!view.current && !view.current.special; text: "Renombrar…"; onClicked: renameCol.open() }
-                AdminButton { visible: !!view.current && !view.current.special; text: "Eliminar…"; danger: true; onClicked: delCol.open() }
+                AdminButton { visible: !!view.current && !view.current.special; text: "Editar…"; onClicked: view.editCollection(view.current) }
+                AdminButton { visible: !!view.current && !view.current.special; text: "Eliminar…"; danger: true; onClicked: { view.editTarget = view.current; delCol.open() } }
             }
         }
     }
@@ -127,6 +138,7 @@ Rectangle {
                            color: Tokens.textMuted; font.pixelSize: 12; elide: Text.ElideRight }
                     HoverHandler { id: cHover; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: view.open(modelData) }
+                    MoreButton { shown: cHover.hovered; onRequested: (x, y) => view.openCollectionMenu(colCard.col, x, y) }
                 }
             }
         }
@@ -199,19 +211,25 @@ Rectangle {
     }
     Modal {
         id: renameCol
-        heading: "Renombrar colección"
-        onOpened: { renName.text = view.current ? view.current.nombre : ""; renAuto.checked = view.current ? view.current.quitarAlVerse : false; renErr.text = ""; renName.forceActiveFocus() }
+        heading: "Editar colección"
+        onOpened: { renName.text = view.editTarget ? view.editTarget.nombre : ""; renAuto.checked = view.editTarget ? !!view.editTarget.quitarAlVerse : false; renErr.text = ""; renName.forceActiveFocus() }
         Column {
             width: parent.width; spacing: 14
+            Text { text: "Nombre"; color: Tokens.textMuted; font.pixelSize: 12 }
             TextField { id: renName; width: parent.width; height: 42; color: Tokens.text; font.pixelSize: 14; leftPadding: 12; maximumLength: 200
                 background: Rectangle { radius: Tokens.radiusSmall; color: Tokens.surface; border.color: renName.activeFocus ? Tokens.accent : Tokens.border } }
             Check { id: renAuto; text: "Quitar de la colección al marcar como vista" }
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Tokens.textMuted; font.pixelSize: 12
+                   text: "Cuando termines de ver una película o episodio desde esta colección, saldrá de la lista automáticamente (el título no se borra de tu catálogo)." }
             Text { id: renErr; width: parent.width; wrapMode: Text.WordWrap; color: Tokens.danger; font.pixelSize: 13; visible: text !== "" }
             Row { anchors.right: parent.right; spacing: 10
                 AdminButton { text: "Cancelar"; onClicked: renameCol.close() }
                 AdminButton { text: "Guardar"; primary: true; enabled: renName.text.trim() !== ""
-                    onClicked: view.call("PUT", "/collections/" + view.current.id, { nombre: renName.text.trim(), quitarAlVerse: renAuto.checked }, (st, d, err) => {
-                        if (st === 200) { view.current = { id: d.id, nombre: d.nombre, quitarAlVerse: d.quitarAlVerse }; renameCol.close(); view.changed() } else renErr.text = err || "No se pudo guardar." }) }
+                    onClicked: view.call("PUT", "/collections/" + view.editTarget.id, { nombre: renName.text.trim(), quitarAlVerse: renAuto.checked }, (st, d, err) => {
+                        if (st === 200) {
+                            if (view.current && !view.current.special && view.current.id === d.id) view.current = { id: d.id, nombre: d.nombre, quitarAlVerse: d.quitarAlVerse }
+                            renameCol.close(); view.loadList(); view.toast("Colección actualizada."); view.changed()
+                        } else renErr.text = err || "No se pudo guardar." }) }
             }
         }
     }
@@ -221,13 +239,13 @@ Rectangle {
         Column {
             width: parent.width; spacing: 16
             Text { width: parent.width; wrapMode: Text.WordWrap; color: Tokens.text; font.pixelSize: 14; lineHeight: 1.35
-                   text: view.current && !view.current.special ? "Se eliminará la colección «" + view.current.nombre + "» y su lista de títulos. Las películas y series NO se borran." : "" }
+                   text: view.editTarget ? "Se eliminará la colección «" + view.editTarget.nombre + "» y su lista de títulos. Las películas y series NO se borran." : "" }
             Row { anchors.right: parent.right; spacing: 10
                 AdminButton { text: "Cancelar"; onClicked: delCol.close() }
                 AdminButton { text: "Eliminar colección"; danger: true; primary: true
-                    onClicked: view.call("DELETE", "/collections/" + view.current.id, null, (st, d, err) => {
+                    onClicked: view.call("DELETE", "/collections/" + view.editTarget.id, null, (st, d, err) => {
                         delCol.close()
-                        if (st === 200) { view.toast("Colección eliminada."); view.back(); view.changed() } else view.toast(err || "No se pudo eliminar.") }) }
+                        if (st === 200) { view.toast("Colección eliminada."); if (view.current) view.back(); else view.loadList(); view.changed() } else view.toast(err || "No se pudo eliminar.") }) }
             }
         }
     }

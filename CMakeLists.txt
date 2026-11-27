@@ -15,7 +15,7 @@ qt_add_executable(cinemalove
     src/main.cpp
 )
 
-set_source_files_properties(qml/theme/Tokens.qml qml/Images.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(qml/theme/Tokens.qml qml/Images.qml qml/MenuState.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 qt_add_qml_module(cinemalove
     URI CinemaLove
@@ -43,12 +43,14 @@ qt_add_qml_module(cinemalove
         qml/Check.qml
         qml/ServerPanel.qml
         qml/CollectionsView.qml
+        qml/MoreButton.qml
         qml/SeriesDetailView.qml
         qml/HomeView.qml
         qml/HomeRow.qml
         qml/LandscapeCard.qml
         qml/theme/Tokens.qml
         qml/Images.qml
+        qml/MenuState.qml
     SOURCES
         src/catalog/MovieModel.h
         src/catalog/MovieModel.cpp

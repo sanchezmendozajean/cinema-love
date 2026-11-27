@@ -18,6 +18,9 @@ Popup {
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
     background: Rectangle { radius: Tokens.radius; color: Tokens.surfaceRaised; border.color: Tokens.borderStrong }
 
+    onOpened: MenuState.openCount++
+    onClosed: { MenuState.openCount = Math.max(0, MenuState.openCount - 1); MenuState.owner = null }
+
     function showAt(x, y) {
         menu.x = Math.max(8, Math.min(x, (parent ? parent.width : 1280) - menu.width - 8))
         menu.y = Math.max(8, Math.min(y, (parent ? parent.height : 720) - menu.implicitHeight - 8))
