@@ -257,8 +257,8 @@ Window {
     }
 
     // «No vista» borra el progreso (posiciones de reanudación) y marcar una serie toca muchos episodios: siempre se confirma.
-    property var markTarget: ({ seriesId: "", season: null, estado: "visto", title: "" })
-    function confirmMark(seriesId, season, estado, title) { markTarget = { seriesId: seriesId, season: season, estado: estado, title: title }; markConfirm.open() }
+    property var markTarget: ({ seriesId: "", season: null, estado: "visto", title: "", episode: null })
+    function confirmMark(seriesId, season, estado, title, episode) { markTarget = { seriesId: seriesId, season: season, estado: estado, title: title, episode: episode || null }; markConfirm.open() }
 
     function openCollectionItem(it) {
         if (it.kind === "pelicula") showDetailById(it.id)
@@ -492,16 +492,20 @@ Window {
                    text: (root.markTarget.estado === "visto"
                           ? "Se marcarán como vistos "
                           : "Se quitará el progreso (incluidas las posiciones para reanudar) de ")
-                         + (root.markTarget.season !== null ? "todos los episodios de la temporada " + root.markTarget.season + " de «" : "todos los episodios de «")
+                         + (root.markTarget.episode ? "el episodio " + root.markTarget.episode.number + " («" + root.markTarget.episode.title + "») de «"
+                            : root.markTarget.season !== null ? "todos los episodios de la temporada " + root.markTarget.season + " de «" : "todos los episodios de «")
                          + root.markTarget.title + "»." + (root.markTarget.estado === "noVisto" ? " Tus archivos no se tocan." : "") }
             Row { anchors.right: parent.right; spacing: 10
                 AdminButton { text: "Cancelar"; onClicked: markConfirm.close() }
                 AdminButton { text: root.markTarget.estado === "visto" ? "Marcar como vista" : "Marcar como no vista"; primary: true; danger: root.markTarget.estado === "noVisto"
                     onClicked: {
                         markConfirm.close()
-                        root.mutate("PUT", "/api/v1/series/" + root.markTarget.seriesId + "/progress",
-                                    root.markTarget.season !== null ? { estado: root.markTarget.estado, temporada: root.markTarget.season } : { estado: root.markTarget.estado },
-                                    "Listo.")
+                        if (root.markTarget.episode)
+                            root.mutate("PUT", "/api/v1/media/" + root.markTarget.episode.id + "/progress", { estado: root.markTarget.estado }, "Listo.")
+                        else
+                            root.mutate("PUT", "/api/v1/series/" + root.markTarget.seriesId + "/progress",
+                                        root.markTarget.season !== null ? { estado: root.markTarget.estado, temporada: root.markTarget.season } : { estado: root.markTarget.estado },
+                                        "Listo.")
                     } }
             }
         }
@@ -569,6 +573,10 @@ Window {
         onPersonRequested: (p) => root.openPerson(p)
         onPlayEpisode: (id, start) => root.playEpisodeById(id, start)
         onMarkRequested: (sid, season, estado) => root.confirmMark(sid, season, estado, root.detail.title)
+        onMarkEpisodeRequested: (ep, estado) => {
+            if (estado === "visto") root.mutate("PUT", "/api/v1/media/" + ep.id + "/progress", { estado: "visto" }, "")
+            else root.confirmMark(root.detail.id, null, estado, root.detail.title, ep)   // «no visto» borra la posición de reanudación
+        }
     }
 
     DetailView {

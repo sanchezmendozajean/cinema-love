@@ -13,6 +13,7 @@ Rectangle {
     signal personRequested(var person)
     signal playEpisode(string episodeId, real start)
     signal markRequested(var seriesId, var season, string estado)   // season === null → serie completa
+    signal markEpisodeRequested(var episode, string estado)         // un solo episodio
 
     property int season: 0
     property string lastSeriesId: ""
@@ -239,7 +240,7 @@ Rectangle {
                                 Rectangle { height: parent.height; width: parent.width * modelData.progressFraction; color: Tokens.accent } }
                         }
                         Column {
-                            anchors { left: still.right; leftMargin: 16; right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                            anchors { left: still.right; leftMargin: 16; right: seenBtn.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
                             spacing: 4
                             Row {
                                 spacing: 10; width: parent.width
@@ -249,7 +250,6 @@ Rectangle {
                                     Rectangle { visible: epRow.isNext; height: 20; width: nextTxt.width + 14; radius: 10; color: "#33E23F52"; anchors.verticalCenter: parent.verticalCenter
                                         Text { id: nextTxt; anchors.centerIn: parent; text: "Siguiente"; color: Tokens.accentSoft; font.pixelSize: 11; font.weight: Font.DemiBold } }
                                     Text { visible: modelData.duration > 0; text: view.dur(modelData.duration); color: Tokens.textMuted; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
-                                    Text { visible: modelData.progressState === "visto"; text: "✓"; color: "#4CAF7D"; font.pixelSize: 16; font.bold: true; anchors.verticalCenter: parent.verticalCenter }
                                 }
                             }
                             Text { width: parent.width; text: modelData.synopsis || "Sin sinopsis."; color: modelData.synopsis ? Tokens.textMuted : Tokens.textFaint
@@ -257,6 +257,22 @@ Rectangle {
                         }
                         HoverHandler { id: rowHover; cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: view.playEpisode(modelData.id, view.startOf(modelData)) }
+
+                        // Marcar / desmarcar este episodio como visto
+                        Rectangle {
+                            id: seenBtn
+                            readonly property bool seen: modelData.progressState === "visto"
+                            anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                            width: 32; height: 32; radius: 16
+                            color: seen ? "#E64CAF7D" : (seenHover.hovered ? Tokens.surfaceHover : "transparent")
+                            border.width: 1
+                            border.color: seen ? "#4CAF7D" : (seenHover.hovered ? Tokens.textMuted : Tokens.border)
+                            opacity: seen || rowHover.hovered || seenHover.hovered ? 1 : 0.55
+                            Text { anchors.centerIn: parent; text: "✓"; font.pixelSize: 16; font.bold: true
+                                   color: seenBtn.seen ? "white" : (seenHover.hovered ? Tokens.text : Tokens.textFaint) }
+                            HoverHandler { id: seenHover; cursorShape: Qt.PointingHandCursor }
+                            TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds
+                                         onTapped: view.markEpisodeRequested(epRow.modelData, seenBtn.seen ? "noVisto" : "visto") }                        }
                     }
                 }
             }
