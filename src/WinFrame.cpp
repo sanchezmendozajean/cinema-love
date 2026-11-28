@@ -44,6 +44,21 @@ public:
             *result = 0;
             return true;
         }
+        if (msg->message == WM_NCACTIVATE) {
+            // Al ganar/perder el foco (p. ej. al interactuar con otras ventanas) Windows repinta el marco no cliente con el tema
+            // clásico/blanco, y queda un borde visible alrededor del contenido. lParam = -1 impide ese repintado; se conserva
+            // el cambio de estado activo/inactivo.
+            *result = DefWindowProc(m_hwnd, WM_NCACTIVATE, msg->wParam, -1);
+            return true;
+        }
+        if (msg->message == WM_NCPAINT) {
+            *result = 0;   // no hay marco que pintar: lo dibuja QML
+            return true;
+        }
+        if (msg->message == WM_NCCALCSIZE && !msg->wParam) {
+            *result = 0;   // variante con un solo RECT: el área cliente es toda la ventana
+            return true;
+        }
         if (msg->message != WM_NCCALCSIZE || !msg->wParam)
             return false;
         // Sin área no cliente: el contenido ocupa toda la ventana (la barra de título la dibuja QML).
@@ -89,6 +104,18 @@ void installNativeFrame(QWindow *window)
     style |= WS_THICKFRAME | WS_MAXIMIZEBOX | WS_MINIMIZEBOX | WS_SYSMENU;
     SetWindowLongPtr(hwnd, GWL_STYLE, style);
     SetWindowPos(hwnd, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+
+    // Windows 11: con WS_THICKFRAME el DWM dibuja por su cuenta un borde de 1 px alrededor de la ventana (blanco/gris al perder
+    // el foco, hasta que se repinta). No pasa por WM_NCPAINT, así que se quita pidiéndoselo al DWM: DWMWA_BORDER_COLOR (34) =
+    // DWMWA_COLOR_NONE (0xFFFFFFFE). En Windows 10 el atributo no existe y la llamada falla sin efecto. Se carga dinámicamente
+    // para no añadir dwmapi como dependencia de enlace.
+    if (HMODULE dwm = LoadLibraryW(L"dwmapi.dll")) {
+        using SetAttrFn = HRESULT(WINAPI *)(HWND, DWORD, LPCVOID, DWORD);
+        if (auto setAttr = reinterpret_cast<SetAttrFn>(GetProcAddress(dwm, "DwmSetWindowAttribute"))) {
+            const DWORD colorNone = 0xFFFFFFFE;
+            setAttr(hwnd, 34 /* DWMWA_BORDER_COLOR */, &colorNone, sizeof(colorNone));
+        }
+    }
 }
 void WindowTools::maximize(QWindow *window)
 {
