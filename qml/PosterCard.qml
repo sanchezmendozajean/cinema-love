@@ -101,7 +101,7 @@ Item {
     }
 
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
-    TapHandler { onTapped: { if (moreBtn.hovered) return; card.forceActiveFocus(); card.activated() } }
+    TapHandler { onTapped: { if (moreBtn.hovered || MenuState.blocksTap()) return; card.forceActiveFocus(); card.activated() } }
     Keys.onMenuPressed: { const p = card.mapToItem(null, 20, 40); card.menuRequested(p.x, p.y) }
     Keys.onReturnPressed: card.activated()
     Keys.onEnterPressed: card.activated()

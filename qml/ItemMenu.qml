@@ -19,7 +19,7 @@ Popup {
     background: Rectangle { radius: Tokens.radius; color: Tokens.surfaceRaised; border.color: Tokens.borderStrong }
 
     onOpened: MenuState.openCount++
-    onClosed: { MenuState.openCount = Math.max(0, MenuState.openCount - 1); MenuState.owner = null }
+    onClosed: { MenuState.closedAt = Date.now(); MenuState.openCount = Math.max(0, MenuState.openCount - 1); MenuState.owner = null }
 
     function showAt(x, y) {
         menu.x = Math.max(8, Math.min(x, (parent ? parent.width : 1280) - menu.width - 8))
