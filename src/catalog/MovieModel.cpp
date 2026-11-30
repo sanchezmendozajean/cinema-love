@@ -232,7 +232,7 @@ void MovieModel::load()
                         }
                         m.title = name.trimmed();
                     }
-                    m.folded = fold(m.title);
+                    m.folded = fold(m.title) + QLatin1Char('\n') + fold(m.origTitle);   // se busca por título y por título original
                     m_all.append(m);
                 }
             }

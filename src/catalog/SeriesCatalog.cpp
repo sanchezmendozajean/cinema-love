@@ -99,7 +99,7 @@ void SeriesCatalog::load()
                     s.castJson = q.value(10).toString();
                     s.crewJson = q.value(11).toString();
                     if (s.title.trimmed().isEmpty()) s.title = q.value(12).toString();
-                    s.folded = fold(s.title);
+                    s.folded = fold(s.title) + QLatin1Char('\n') + fold(s.origTitle);   // se busca por título y por título original
                     index.insert(s.id, m_all.size());
                     m_all.append(s);
                 }

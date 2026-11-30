@@ -69,7 +69,7 @@ private:
         QString origTitle, backdropUrl, studio, lang, castJson, crewJson, progressState;
         double progressPos = 0;
         int year = 0, duration = 0;
-        QString folded; // título normalizado (sin tildes, minúsculas) para buscar
+        QString folded; // título + título original normalizados (sin tildes, minúsculas) para buscar
     };
     void load();
     void applyFilterAfterReload() { if (!m_filter.isEmpty()) applyFilter(); }
