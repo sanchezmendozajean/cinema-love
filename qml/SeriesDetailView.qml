@@ -281,9 +281,9 @@ Rectangle {
                 width: parent.width; spacing: 12
                 visible: !!view.series.cast && view.series.cast.length > 0
                 Text { text: "REPARTO"; color: Tokens.textFaint; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.5 }
-                ListView {
-                    width: parent.width; height: 220
-                    orientation: ListView.Horizontal; spacing: 20; clip: true; boundsBehavior: Flickable.StopAtBounds
+                Flow {
+                    width: parent.width; spacing: 20
+                    Repeater {
                     model: view.series.cast || []
                     delegate: Item {
                         width: 144; height: 220
@@ -305,6 +305,7 @@ Rectangle {
                         }
                         Text { y: 130; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.nombre || ""; color: Tokens.text; font.pixelSize: 14; font.weight: Font.Medium; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
                         Text { y: 178; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.rol || ""; color: Tokens.textMuted; font.pixelSize: 12; elide: Text.ElideRight }
+                    }
                     }
                 }
             }
