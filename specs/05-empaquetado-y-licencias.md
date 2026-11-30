@@ -11,6 +11,20 @@ Requisito heredado: **build autocontenido**, sin dependencias externas en runtim
 - El backend va integrado en el ejecutable (C++): no hay Node ni proceso hijo.
 - Si Node/MSVC requieren runtime de Visual C++, incluir `vcruntime`/`msvcp` junto al ejecutable (despliegue local de la app).
 
+### Falso positivo de Windows Defender (`Trojan:Win32/Bearfoos.A!ml`)
+
+Al instalar o ejecutar `cinemalove.exe`, Defender puede ponerlo en cuarentena con `Trojan:Win32/Bearfoos.A!ml` (visto el 29/11/2026). Es una detección heurística por aprendizaje automático (sufijo `!ml`), no una firma de malware: salta con ejecutables **nuevos y sin firmar**, y el instalador (`CinemaLove.iss`) no hace nada sospechoso. Para ver qué archivo marcó: `Get-MpThreatDetection | Select InitialDetectionTime, Resources`.
+
+**Solución local** (PowerShell **como administrador**; excluye solo la salida de build y la carpeta de instalación):
+
+```powershell
+Add-MpPreference -ExclusionPath "D:\Coding\CinemaLove\qt6-version\dist","$env:LOCALAPPDATA\Programs\CinemaLove"
+```
+
+Después, restaurar lo puesto en cuarentena (Seguridad de Windows → *Historial de protección* → *Acciones* → *Restaurar*) o reinstalar con `dist\CinemaLove-Setup-<versión>.exe`. Para quitar las exclusiones: `Remove-MpPreference -ExclusionPath <mismas rutas>`.
+
+**Solución de fondo:** enviar `cinemalove.exe` y el instalador a https://www.microsoft.com/wdsi/filesubmission (como «Desarrollador») y, para distribuir, firmar ambos con un certificado de firma de código.
+
 ## 2. Linux (x64)
 
 - Build en una distro base antigua (p. ej. Ubuntu 22.04 en contenedor) para compatibilidad de glibc.
